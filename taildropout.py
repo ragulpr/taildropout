@@ -141,10 +141,10 @@ class TailDropout(nn.Module):
 
         if mode == 'random':
             n_features = input.shape[self.dropout_dim]
-            type_out = input.dtype
+            mask_dtype = input.dtype if input.is_floating_point() else torch.float32
             device = input.device
 
-            linspace = torch.arange(1, n_features + 1, 1, device=device, dtype=type_out)
+            linspace = torch.arange(1, n_features + 1, 1, device=device, dtype=mask_dtype)
             # self.scale*n_features faster than linspace/n_features
             prob = self.cdf(linspace, self.scale * n_features)
 
@@ -152,10 +152,10 @@ class TailDropout(nn.Module):
             noise_shape = replace_w_ones_except(input.shape, self.batch_dim)  #[n_batch,1,1] if input 3d         
 
             prob = prob.reshape(prob_shape)
-            uniform = torch.rand(noise_shape, device=device, dtype=type_out)
+            uniform = torch.rand(noise_shape, device=device, dtype=mask_dtype)
             
             mask = prob < uniform         # 43% of cpu cumtime                [n_batch,1,n_features] 
-            # mask = mask.type(type_out)    # 30% of cpu cumtime # Explicit only for timing purposes.
+            # mask = mask.type(input.dtype)    # 30% of cpu cumtime # Explicit only for timing purposes.
             return input * mask           # 23% of cpu cumtime # Note works due to broadcasting
             # Similar performance / identical with torch.compile but doesn't propagate NaN:
             # inv_mask = prob >= uniform
