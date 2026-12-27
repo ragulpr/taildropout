@@ -107,6 +107,18 @@ def test_expected_mask():
     _check_routes(dropout=TailDropout(), input_shape=(n, f), requires_grad=True)
 
 
+def test_non_float_mask():
+    dropout = TailDropout()
+    # More than 255 features would wrap a uint8 feature index.
+    x = torch.ones(8, 300, device=DEVICE, dtype=torch.float32)
+    torch.manual_seed(42)
+    expected = dropout(x)
+    for dtype in (torch.bool, torch.uint8, torch.int64):
+        torch.manual_seed(42)
+        actual = dropout(x.to(dtype))
+        torch.testing.assert_close(actual, expected.to(dtype))
+
+
 def test_multiple_batch_dim():
     x = torch.ones(100, 100, 10, device=DEVICE)
 
